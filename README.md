@@ -38,8 +38,8 @@ daily-coding-practice/
 - **代码精简、可读性优先**：只保留演示核心机制所必需的代码，不堆砌用不到的分支与配置；单个 `Demo.java` 尽量控制在 300 行以内，注释讲清"为什么"而不是逐行翻译代码。
 - **必须能编译通过**：每个工程都要过 `mvn -o -q compile`（Java 17 / UTF-8）。依赖的中间件由该题的 `docker-compose.yml` 拉起，能起容器时再跑一遍 `exec:java` 做运行自检。
 
-> 注：2026-09-27 已把此前的 41 个历史任务**全部回炉改造**完成（含 2026-09-27 当天），旧的单文件仿真版 `code/Demo.java` 已删除。
-> 改造后 41/41 离线编译通过；需要中间件的任务都附了 `docker-compose.yml`，在 `code/` 下 `docker compose up -d && mvn -q compile exec:java` 即可运行。
+> 注：2026-09-27 已把此前的 41 个历史任务**全部回炉改造**完成（含 2026-09-27 当天），旧的单文件仿真版 `code/Demo.java` 已删除；此后又新增到现在的 60 个，完整目录见 `INDEX.md`。
+> 每个工程都要求离线可编译（Java 17 / UTF-8），由 GitHub Actions 逐个编译把关；需要中间件的任务都附了 `docker-compose.yml`，在 `code/` 下 `docker compose up -d && mvn -q compile exec:java` 即可运行。
 > 运行期行为尚未实机验证（改造时未启动任何中间件）。
 
 ## 本地使用
