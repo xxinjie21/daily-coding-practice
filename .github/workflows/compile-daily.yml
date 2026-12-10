@@ -1,0 +1,31 @@
+name: compile-daily
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: 'daily-task/*/code/pom.xml'
+      - name: Compile every daily exercise
+        shell: bash
+        run: |
+          set -e
+          count=0
+          for pom in daily-task/*/code/pom.xml; do
+            dir=$(dirname "$pom")
+            echo "::group::$dir"
+            (cd "$dir" && mvn -B -q compile)
+            count=$((count + 1))
+            echo "::endgroup::"
+          done
+          echo "compiled $count projects"
