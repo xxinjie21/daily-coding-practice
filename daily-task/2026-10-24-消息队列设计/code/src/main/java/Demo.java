@@ -1,5 +1,33 @@
+import io.netty.bootstrap.ServerBootstrap;
+import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelInitializer;
+import io.netty.channel.EventLoopGroup;
+import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.channel.nio.NioEventLoopGroup;
+import io.netty.channel.socket.nio.NioServerSocketChannel;
+import io.netty.handler.codec.LineBasedFrameDecoder;
+import io.netty.handler.codec.string.StringDecoder;
+import io.netty.handler.codec.string.StringEncoder;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 演示「设计一个消息队列」，严格对应原题五条思路：
@@ -22,8 +50,8 @@ public class Demo {
     private static final int PORT = 9999;
     private static final int PARTITIONS = 4;
     /** 演示数据放系统临时目录，避免污染仓库；exec:java 的 cwd 是仓库根 */
-    private static final java.nio.file.Path DATA_DIR =
-            java.nio.file.Paths.get(System.getProperty("java.io.tmpdir"), "mq-demo-data");
+    private static final Path DATA_DIR =
+            Paths.get(System.getProperty("java.io.tmpdir"), "mq-demo-data");
 
     public static void main(String[] args) throws Exception {
         resetDataDir();
@@ -63,7 +91,7 @@ public class Demo {
         client2.sendLines("FETCH orders 0 " + resumed).forEach(line -> println("  续拉: " + line));
 
         println("== 附：partition 0 的 WAL 日志文件前几行（宕机后可用来恢复）==");
-        java.nio.file.Files.readAllLines(DATA_DIR.resolve("orders-0.log")).stream()
+        Files.readAllLines(DATA_DIR.resolve("orders-0.log")).stream()
                 .limit(6).forEach(line -> println("  " + line));
 
         restarted.stop();
@@ -79,12 +107,12 @@ public class Demo {
         }
 
         List<String> sendLines(String cmd) throws Exception {
-            try (var socket = new java.net.Socket("127.0.0.1", port)) {
+            try (var socket = new Socket("127.0.0.1", port)) {
                 socket.setSoTimeout(3000);
-                try (var writer = new java.io.OutputStreamWriter(socket.getOutputStream(),
-                        java.nio.charset.StandardCharsets.UTF_8);
-                     var reader = new java.io.BufferedReader(new java.io.InputStreamReader(
-                             socket.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
+                try (var writer = new OutputStreamWriter(socket.getOutputStream(),
+                        StandardCharsets.UTF_8);
+                     var reader = new BufferedReader(new InputStreamReader(
+                             socket.getInputStream(), StandardCharsets.UTF_8))) {
                     writer.write(cmd + "\n");
                     writer.flush();
                     List<String> lines = new ArrayList<>();
@@ -111,18 +139,18 @@ public class Demo {
     }
 
     private static void resetDataDir() throws Exception {
-        if (java.nio.file.Files.exists(DATA_DIR)) {
-            try (var walk = java.nio.file.Files.walk(DATA_DIR)) {
-                walk.sorted(java.util.Comparator.reverseOrder()).forEach(p -> {
+        if (Files.exists(DATA_DIR)) {
+            try (var walk = Files.walk(DATA_DIR)) {
+                walk.sorted(Comparator.reverseOrder()).forEach(p -> {
                     try {
-                        java.nio.file.Files.delete(p);
+                        Files.delete(p);
                     } catch (Exception e) {
                         throw new RuntimeException(e);
                     }
                 });
             }
         }
-        java.nio.file.Files.createDirectories(DATA_DIR);
+        Files.createDirectories(DATA_DIR);
     }
 
     private static void println(String s) {
@@ -133,25 +161,25 @@ public class Demo {
 
     static final class Broker {
 
-        private final java.util.Map<String, List<Partition>> topics =
-                new java.util.concurrent.ConcurrentHashMap<>();
+        private final Map<String, List<Partition>> topics =
+                new ConcurrentHashMap<>();
         /** "消费者组 topic-分区" -> 已提交 offset，启动时从 offsets.log 恢复 */
-        private final java.util.Map<String, Long> committed =
-                new java.util.concurrent.ConcurrentHashMap<>();
-        private final java.nio.file.Path offsetLog;
-        private final java.util.concurrent.ScheduledExecutorService flusher =
-                java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+        private final Map<String, Long> committed =
+                new ConcurrentHashMap<>();
+        private final Path offsetLog;
+        private final ScheduledExecutorService flusher =
+                Executors.newSingleThreadScheduledExecutor(r -> {
                     Thread t = new Thread(r, "wal-flusher");
                     t.setDaemon(true);
                     return t;
                 });
 
-        Broker(java.nio.file.Path dataDir) throws Exception {
+        Broker(Path dataDir) throws Exception {
             this.offsetLog = dataDir.resolve("offsets.log");
             restoreFromWal(dataDir);
-            if (java.nio.file.Files.exists(offsetLog)) {
+            if (Files.exists(offsetLog)) {
                 // 重启恢复第二步：把上次各消费者组的进度读回内存
-                for (String line : java.nio.file.Files.readAllLines(offsetLog)) {
+                for (String line : Files.readAllLines(offsetLog)) {
                     String[] p = line.split(" ");
                     committed.put(p[0] + " " + p[1], Long.parseLong(p[2]));
                 }
@@ -159,9 +187,9 @@ public class Demo {
         }
 
         /** 重启恢复第一步：扫 WAL 日志文件，把各分区消息读回内存 RingBuffer */
-        private void restoreFromWal(java.nio.file.Path dataDir) throws Exception {
-            try (var names = java.nio.file.Files.list(dataDir)) {
-                for (java.nio.file.Path log : names
+        private void restoreFromWal(Path dataDir) throws Exception {
+            try (var names = Files.list(dataDir)) {
+                for (Path log : names
                         .filter(p -> p.getFileName().toString().endsWith(".log"))
                         .filter(p -> !p.getFileName().toString().equals("offsets.log"))
                         .sorted().toList()) {
@@ -169,7 +197,7 @@ public class Demo {
                     String topic = name.substring(0, name.lastIndexOf('-'));
                     int idx = Integer.parseInt(name.substring(name.lastIndexOf('-') + 1));
                     Partition part = new Partition(name, idx, log);
-                    for (String line : java.nio.file.Files.readAllLines(log)) {
+                    for (String line : Files.readAllLines(log)) {
                         int bar = line.indexOf('|');
                         part.restore(Long.parseLong(line.substring(0, bar)), line.substring(bar + 1));
                     }
@@ -186,7 +214,7 @@ public class Demo {
 
         void startFlusher() {
             // 原题第 2 条：异步批量落盘，写入几乎都在内存完成
-            flusher.scheduleAtFixedRate(this::flushAll, 200, 200, java.util.concurrent.TimeUnit.MILLISECONDS);
+            flusher.scheduleAtFixedRate(this::flushAll, 200, 200, TimeUnit.MILLISECONDS);
         }
 
         void stop() {
@@ -223,10 +251,10 @@ public class Demo {
                         String key = p[1] + " " + p[2];
                         long offset = Long.parseLong(p[3]);
                         committed.put(key, offset);
-                        java.nio.file.Files.writeString(offsetLog, key + " " + offset + "\n",
-                                java.nio.charset.StandardCharsets.UTF_8,
-                                java.nio.file.StandardOpenOption.CREATE,
-                                java.nio.file.StandardOpenOption.APPEND);
+                        Files.writeString(offsetLog, key + " " + offset + "\n",
+                                StandardCharsets.UTF_8,
+                                StandardOpenOption.CREATE,
+                                StandardOpenOption.APPEND);
                         return "OK";
                     }
                     case "OFFSET":
@@ -265,14 +293,14 @@ public class Demo {
     static final class Partition {
 
         private final int index;
-        private final java.nio.file.Path logFile;
+        private final Path logFile;
         private final String[] ring = new String[64];
-        private final java.util.concurrent.atomic.AtomicLong writePos =
-                new java.util.concurrent.atomic.AtomicLong(); // 原子写指针：下一条消息的 offset
+        private final AtomicLong writePos =
+                new AtomicLong(); // 原子写指针：下一条消息的 offset
         private volatile long publishedPos = -1; // 已写完、可被读的最大 offset
         private long flushedPos = -1;            // 已刷到磁盘的最后 offset
 
-        Partition(String name, int index, java.nio.file.Path logFile) {
+        Partition(String name, int index, Path logFile) {
             this.index = index;
             this.logFile = logFile;
         }
@@ -301,10 +329,10 @@ public class Demo {
             try {
                 while (flushedPos < publishedPos) {
                     String message = get(flushedPos + 1);
-                    java.nio.file.Files.writeString(logFile, (flushedPos + 1) + "|" + message + "\n",
-                            java.nio.charset.StandardCharsets.UTF_8,
-                            java.nio.file.StandardOpenOption.CREATE,
-                            java.nio.file.StandardOpenOption.APPEND);
+                    Files.writeString(logFile, (flushedPos + 1) + "|" + message + "\n",
+                            StandardCharsets.UTF_8,
+                            StandardOpenOption.CREATE,
+                            StandardOpenOption.APPEND);
                     flushedPos++;
                 }
             } catch (Exception e) {
@@ -315,25 +343,25 @@ public class Demo {
 
     // ---------- 网络层：Netty Reactor（boss 1 线程 accept，worker 多线程读写） ----------
 
-    record NettyRef(io.netty.channel.EventLoopGroup boss, io.netty.channel.EventLoopGroup worker) {
+    record NettyRef(EventLoopGroup boss, EventLoopGroup worker) {
 
         static NettyRef start(Broker broker, int port) throws InterruptedException {
-            var boss = new io.netty.channel.nio.NioEventLoopGroup(1);
-            var worker = new io.netty.channel.nio.NioEventLoopGroup();
-            var bootstrap = new io.netty.bootstrap.ServerBootstrap();
+            var boss = new NioEventLoopGroup(1);
+            var worker = new NioEventLoopGroup();
+            var bootstrap = new ServerBootstrap();
             bootstrap.group(boss, worker)
-                    .channel(io.netty.channel.socket.nio.NioServerSocketChannel.class)
-                    .childHandler(new io.netty.channel.ChannelInitializer<>() {
+                    .channel(NioServerSocketChannel.class)
+                    .childHandler(new ChannelInitializer<>() {
                         @Override
-                        protected void initChannel(io.netty.channel.Channel ch) {
+                        protected void initChannel(Channel ch) {
                             // 按行切割 + 字符串编解码，协议演示最直白
                             ch.pipeline().addLast(
-                                    new io.netty.handler.codec.LineBasedFrameDecoder(1024),
-                                    new io.netty.handler.codec.string.StringDecoder(),
-                                    new io.netty.handler.codec.string.StringEncoder(),
-                                    new io.netty.channel.SimpleChannelInboundHandler<String>() {
+                                    new LineBasedFrameDecoder(1024),
+                                    new StringDecoder(),
+                                    new StringEncoder(),
+                                    new SimpleChannelInboundHandler<String>() {
                                         @Override
-                                        protected void channelRead0(io.netty.channel.ChannelHandlerContext ctx,
+                                        protected void channelRead0(ChannelHandlerContext ctx,
                                                                     String line) {
                                             ctx.writeAndFlush(broker.handle(line) + "\n");
                                         }

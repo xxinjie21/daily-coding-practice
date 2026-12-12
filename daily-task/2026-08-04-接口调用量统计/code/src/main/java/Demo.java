@@ -10,6 +10,7 @@
 
 import redis.clients.jedis.Jedis;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -208,7 +209,7 @@ public class Demo {
         int cleanExpired(int keepMinutes) {
             long oldestMinuteToKeep = clock.nowMinute() - keepMinutes + 1;
             int removedCount = 0;
-            for (String key : new java.util.ArrayList<>(buckets.keySet())) {   // 先拷一份 key 再删，避免边遍历边改
+            for (String key : new ArrayList<>(buckets.keySet())) {   // 先拷一份 key 再删，避免边遍历边改
                 if (parseMinute(key) < oldestMinuteToKeep) {
                     buckets.remove(key);
                     removedCount++;

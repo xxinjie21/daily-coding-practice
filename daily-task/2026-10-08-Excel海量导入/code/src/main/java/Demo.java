@@ -65,6 +65,7 @@ public class Demo {
         ConnectionFactory factory = new ConnectionFactory();
         factory.setHost("127.0.0.1");
         factory.setPort(5673);
+        // 必须保留全限定名：本文件已导入 java.sql.Connection，短名 Connection 会与数据库连接类型冲突。
         com.rabbitmq.client.Connection amqp = factory.newConnection();
         Channel channel = amqp.createChannel();
         channel.queueDeclare(QUEUE, false, false, false, null);

@@ -40,6 +40,10 @@ public class Demo {
 
     static JedisPool jedisPool;
     static Connection db;
+    /**
+     * RabbitMQ 连接：必须保留全限定名，因为本文件已导入 {@link java.sql.Connection}，
+     * 短名 {@code Connection} 会与数据库连接类型冲突。
+     */
     static com.rabbitmq.client.Connection mqConnection;
     static Channel mqChannel;
 

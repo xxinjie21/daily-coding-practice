@@ -1,3 +1,4 @@
+import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -166,7 +167,7 @@ public class Demo {
             }
         }
 
-        private static String groupKey(com.sun.net.httpserver.HttpExchange ex) {
+        private static String groupKey(HttpExchange ex) {
             return param(ex, "group") + "/" + param(ex, "key");
         }
     }
@@ -242,7 +243,7 @@ public class Demo {
 
     // ---------- 小工具 ----------
 
-    static String param(com.sun.net.httpserver.HttpExchange ex, String name) {
+    static String param(HttpExchange ex, String name) {
         String query = ex.getRequestURI().getQuery();
         if (query == null) {
             return "";
@@ -256,7 +257,7 @@ public class Demo {
         return "";
     }
 
-    static void reply(com.sun.net.httpserver.HttpExchange ex, String body) throws IOException {
+    static void reply(HttpExchange ex, String body) throws IOException {
         byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/plain; charset=utf-8");
         ex.sendResponseHeaders(200, bytes.length);
