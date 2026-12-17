@@ -28,7 +28,8 @@ daily-coding-practice/
 │               └── Demo.java        # 可运行演示代码
 ├── weekly-summary/            # 每周自动汇总文档
 ├── script/
-│   └── auto_git.sh            # 自动提交推送脚本
+│   ├── auto_git.sh            # 自动提交推送脚本
+│   └── check_index.py         # 校验 INDEX.md 是否覆盖全部练习内容
 └── README.md
 ```
 
