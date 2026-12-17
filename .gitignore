@@ -14,3 +14,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# 本地 AI 工作流记忆（不纳入版本管理，磁盘内容保留）
+.workbuddy/
+.workbuddy-ai/
