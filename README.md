@@ -56,11 +56,11 @@ bash script/auto_git.sh
 ## 延伸内容
 
 - `algorithm/`：**100 道 LeetCode 真题**题解，每题 Java + Python、思路、复杂度、易错点与 Mermaid 图，入口 `algorithm/00-算法总览.md`（Obsidian 可直接打开）。
-- `bonus/`：低成本加分模板
-  - `01-Actuator指标端点.md`：健康检查、Prometheus 指标、自定义业务指标。
-  - `02-RabbitMQ可靠消费.md`：生产确认、幂等消费、死信兜底。
-  - `03-虚拟线程.md`：Java 21 虚拟线程的适用场景与坑。
-  - `04-Kafka概念.md`：与 RabbitMQ 的区别和选型。
+- `bonus/`：低成本加分模板（概念文档 + 可运行示例）
+  - `01-Actuator指标端点.md`：健康检查、Prometheus 指标、自定义业务指标；可运行示例在 `01-Actuator指标端点/`。
+  - `02-RabbitMQ可靠消费.md`：生产确认、幂等消费、死信兜底；可运行示例在 `02-RabbitMQ可靠消费/`。
+  - `03-虚拟线程.md`：Java 21 虚拟线程的适用场景与坑；可运行基准在 `03-虚拟线程/`。
+  - `04-Kafka概念.md`：与 RabbitMQ 的区别和选型；可运行概念模型在 `04-Kafka概念/`。
 
 ## 知识库站点
 

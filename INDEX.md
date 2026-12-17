@@ -154,9 +154,9 @@
 - 算法库：[算法总览](algorithm/00-算法总览.md)（100 道 LeetCode，Obsidian 可直接打开）
   - [算法思路总结](algorithm/01-算法思路总结.md)
   - [题目笔记规范](algorithm/02-题目笔记规范.md)
-- 加分模板：
-  - [Actuator 指标端点](bonus/01-Actuator指标端点.md)
-  - [RabbitMQ 可靠消费](bonus/02-RabbitMQ可靠消费.md)
-  - [虚拟线程](bonus/03-虚拟线程.md)
-  - [Kafka 概念](bonus/04-Kafka概念.md)
+- 加分模板（概念 + 可运行示例）：
+  - [Actuator 指标端点](bonus/01-Actuator指标端点.md) · [可运行示例](bonus/01-Actuator指标端点/README.md)
+  - [RabbitMQ 可靠消费](bonus/02-RabbitMQ可靠消费.md) · [可运行示例](bonus/02-RabbitMQ可靠消费/README.md)
+  - [虚拟线程](bonus/03-虚拟线程.md) · [可运行示例](bonus/03-虚拟线程/README.md)
+  - [Kafka 概念](bonus/04-Kafka概念.md) · [可运行示例](bonus/04-Kafka概念/README.md)
 - [每周总结：2026-09-25 全量质量检查](weekly-summary/2026-09-25-全量质量检查.md)

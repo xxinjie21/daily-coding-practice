@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: actuator-demo
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # 只暴露需要的端点；env、heapdump、beans 等默认不暴露
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      # 匿名用户只看 UP/DOWN，细节留给授权用户
+      show-details: when_authorized
+  info:
+    env:
+      # Spring Boot 2.6+ 默认关闭 info 端点里的环境信息，要显式打开
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+info:
+  app:
+    name: ${spring.application.name}
+    description: Actuator + Micrometer 最小示例
