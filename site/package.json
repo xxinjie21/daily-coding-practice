@@ -1,0 +1,16 @@
+{
+  "name": "daily-coding-practice-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "daily-coding-practice 知识库站点（VitePress）",
+  "scripts": {
+    "docs:sync": "node scripts/sync-content.mjs",
+    "docs:dev": "node scripts/sync-content.mjs && vitepress dev",
+    "docs:build": "node scripts/sync-content.mjs && vitepress build",
+    "docs:preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

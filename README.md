@@ -61,3 +61,25 @@ bash script/auto_git.sh
   - `02-RabbitMQ可靠消费.md`：生产确认、幂等消费、死信兜底。
   - `03-虚拟线程.md`：Java 21 虚拟线程的适用场景与坑。
   - `04-Kafka概念.md`：与 RabbitMQ 的区别和选型。
+
+## 知识库站点
+
+`site/` 是 VitePress 知识库：首页提供「按主题 / 按时间」两个入口，侧栏按主题聚合 60 天题解，并收录算法库、加分模板与每周总结。站点支持中文界面、本地搜索、暗色模式和代码高亮。
+
+本地预览：
+
+```bash
+cd site
+npm install
+npm run docs:dev
+```
+
+构建静态站点：
+
+```bash
+cd site
+npm install
+npm run docs:build
+```
+
+产物在 `site/.vitepress/dist/`，可用 `npm run docs:preview` 本地预览。构建前会把 Markdown 同步到 `site/docs/`（已被 `.gitignore` 忽略），不会修改原始练习目录。

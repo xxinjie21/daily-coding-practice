@@ -18,3 +18,13 @@ Thumbs.db
 # 本地 AI 工作流记忆（不纳入版本管理，磁盘内容保留）
 .workbuddy/
 .workbuddy-ai/
+
+# VitePress 知识库站点（site/docs 下的内容由构建脚本同步）
+site/node_modules/
+site/.vitepress/cache/
+site/.vitepress/dist/
+site/docs/daily-task/
+site/docs/algorithm/
+site/docs/bonus/
+site/docs/weekly-summary/
+site/docs/索引.md
