@@ -1,5 +1,7 @@
 # daily-coding-practice
 
+[![compile-daily](https://github.com/xxinjie21/daily-coding-practice/actions/workflows/compile-daily.yml/badge.svg)](https://github.com/xxinjie21/daily-coding-practice/actions/workflows/compile-daily.yml)
+
 日常后端代码刷题仓库，每日生成一道后端场景面试完整解决方案。
 
 ## 仓库说明
@@ -29,7 +31,8 @@ daily-coding-practice/
 ├── weekly-summary/            # 每周自动汇总文档
 ├── script/
 │   ├── auto_git.sh            # 自动提交推送脚本
-│   └── check_index.py         # 校验 INDEX.md 是否覆盖全部练习内容
+│   ├── check_index.py         # 校验 INDEX.md 是否覆盖全部练习内容
+│   └── list_projects.py       # 扫描全部 Maven 工程，生成 CI 编译矩阵
 └── README.md
 ```
 
@@ -40,7 +43,7 @@ daily-coding-practice/
 - **必须能编译通过**：每个工程都要过 `mvn -o -q compile`（Java 17 / UTF-8）。依赖的中间件由该题的 `docker-compose.yml` 拉起，能起容器时再跑一遍 `exec:java` 做运行自检。
 
 > 注：2026-09-27 已把此前的 41 个历史任务**全部回炉改造**完成（含 2026-09-27 当天），旧的单文件仿真版 `code/Demo.java` 已删除；此后又新增到现在的 60 个，完整目录见 `INDEX.md`。
-> 每个工程都要求离线可编译（Java 17 / UTF-8），由 GitHub Actions 逐个编译把关；需要中间件的任务都附了 `docker-compose.yml`，在 `code/` 下 `docker compose up -d && mvn -q compile exec:java` 即可运行。
+> 每个工程都要求离线可编译（Java 17 / UTF-8），由 GitHub Actions 矩阵编译把关；需要中间件的任务都附了 `docker-compose.yml`，在 `code/` 下 `docker compose up -d && mvn -q compile exec:java` 即可运行。
 > 运行期行为尚未实机验证（改造时未启动任何中间件）。
 
 ## 本地使用
@@ -51,6 +54,22 @@ daily-coding-practice/
 
 ```bash
 bash script/auto_git.sh
+```
+
+## CI
+
+`.github/workflows/compile-daily.yml` 在 push 到 `main` 和 pull request 时运行，包含三类检查：
+
+- **index**：`script/check_index.py` 校验 `INDEX.md` 是否覆盖全部练习，且索引里的本地链接都指向真实文件。
+- **compile（矩阵）**：`script/list_projects.py` 扫描仓库里全部 `pom.xml` 生成矩阵，每个工程一个独立 job，使用 JDK 21（Temurin），在该工程目录执行 `mvn -B -q compile`；`fail-fast: false`，单个工程失败不影响其余工程。
+- **site**：在 `site/` 下执行 `npm ci && npm run docs:build` 构建 VitePress 知识库。
+
+矩阵覆盖当前 **64 个可编译工程**：`daily-task/` 下 60 个练习工程，外加 `bonus/` 下 4 个模板工程。新增练习只要带 `code/pom.xml` 就会自动进入矩阵，无需修改 workflow。
+
+本地查看矩阵清单：
+
+```bash
+python3 script/list_projects.py --json
 ```
 
 ## 延伸内容

@@ -13,29 +13,37 @@ jobs:
       - name: Check INDEX.md completeness
         run: python3 script/check_index.py
 
-  compile:
+  # 先扫描仓库里的全部 Maven 工程，生成编译矩阵，新增练习无需改 workflow
+  projects:
     runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: List compilable projects
+        id: list
+        run: echo "matrix=$(python3 script/list_projects.py --json)" >> "$GITHUB_OUTPUT"
+
+  # 每个工程一个 job，互不影响：某个工程失败不会中断其余工程
+  compile:
+    needs: projects
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.projects.outputs.matrix) }}
+    name: compile (${{ matrix.project }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
-          cache-dependency-path: 'daily-task/*/code/pom.xml'
-      - name: Compile every daily exercise
-        shell: bash
-        run: |
-          set -e
-          count=0
-          for pom in daily-task/*/code/pom.xml; do
-            dir=$(dirname "$pom")
-            echo "::group::$dir"
-            (cd "$dir" && mvn -B -q compile)
-            count=$((count + 1))
-            echo "::endgroup::"
-          done
-          echo "compiled $count projects"
+          cache-dependency-path: '**/pom.xml'
+      - name: Compile project
+        working-directory: ${{ matrix.project }}
+        run: mvn -B -q compile
 
   site:
     runs-on: ubuntu-latest
